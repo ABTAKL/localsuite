@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abtakl Creative Suite — 3D Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #060913;
+      --bg-surface: rgba(15, 23, 42, 0.58);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-1: #06b6d4; /* Cyan - StemForge */
+      --accent-2: #a855f7; /* Purple - EraseBackground */
+      --accent-3: #10b981; /* Emerald - DocuZen */
+      --accent-4: #f59e0b; /* Amber - Video Compressor */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fullscreen Three.js Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Subtle radial vignette overlay for contrast */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 15%, rgba(6, 9, 19, 0.72) 100%);
+    }
+
+    /* Main Content Container */
+    .portal-wrapper {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 2rem;
+    }
+
+    /* Header Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1.1rem;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-orb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #06b6d4, #a855f7);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.8);
+      animation: pulseOrb 3s infinite ease-in-out;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .kbd-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .kbd-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+    }
+
+    .kbd-badge {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 0.12rem 0.42rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Toggle Button for Reduced Motion / 3D Intensity */
+    .motion-toggle {
+      appearance: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .motion-toggle:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .motion-toggle:focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body.reduced-motion .status-dot {
+      background: #94a3b8;
+      box-shadow: none;
+    }
+
+    /* Hero Title Section */
+    .hero-section {
+      text-align: center;
+      margin: 2.25rem auto 2rem;
+      max-width: 680px;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-title {
+      font-size: clamp(1.85rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #ffffff 15%, #cbd5e1 65%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* 3D Button / Card Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1.35rem;
+      perspective: 1200px;
+      width: 100%;
+    }
+
+    @media (min-width: 720px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.65rem;
+      }
+    }
+
+    /* Individual Tactile 3D Card Button */
+    .tool-card-wrapper {
+      transform-style: preserve-3d;
+      perspective: 1000px;
+    }
+
+    .tool-card {
+      --card-accent: #06b6d4;
+      --card-glow: rgba(6, 182, 212, 0.32);
+      --mouse-x: 50%;
+      --mouse-y: 50%;
+
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      padding: 1.65rem;
+      border-radius: 22px;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(155deg, rgba(22, 33, 56, 0.74) 0%, rgba(11, 17, 32, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 18px 38px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+      transform-style: preserve-3d;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    /* Dynamic Spotlight Hover Glow */
+    .tool-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mouse-x) var(--mouse-y),
+        var(--card-glow),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .tool-card:hover::before,
+    .tool-card:focus-visible::before {
+      opacity: 1;
+    }
+
+    .tool-card:hover,
+    .tool-card:focus-visible {
+      border-color: var(--card-accent);
+      box-shadow:
+        0 26px 50px -12px rgba(0, 0, 0, 0.78),
+        0 0 28px -4px var(--card-glow),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.24);
+      outline: none;
+    }
+
+    /* Active Press Tactile Feedback */
+    .tool-card:active {
+      transform: scale(0.985) !important;
+    }
+
+    /* Card Specific Accent Palettes */
+    .tool-card[data-tool="1"] {
+      --card-accent: var(--accent-1);
+      --card-glow: rgba(6, 182, 212, 0.34);
+    }
+    .tool-card[data-tool="2"] {
+      --card-accent: var(--accent-2);
+      --card-glow: rgba(168, 85, 247, 0.34);
+    }
+    .tool-card[data-tool="3"] {
+      --card-accent: var(--accent-3);
+      --card-glow: rgba(16, 185, 129, 0.34);
+    }
+    .tool-card[data-tool="4"] {
+      --card-accent: var(--accent-4);
+      --card-glow: rgba(245, 158, 11, 0.34);
+    }
+
+    /* Card Top Row: Icon + Shortcut Key */
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      transform: translateZ(24px);
+    }
+
+    .icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--card-accent);
+      box-shadow: 0 8px 20px -6px var(--card-glow);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .tool-card:hover .icon-box {
+      transform: scale(1.08);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .shortcut-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .shortcut-pill span {
+      color: var(--card-accent);
+    }
+
+    /* Card Body */
+    .card-body {
+      transform: translateZ(18px);
+      margin-bottom: 1.5rem;
+    }
+
+    .tool-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--card-accent);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .tool-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.015em;
+    }
+
+    .tool-desc {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Tactile 3D Launch Button Bar inside Card */
+    .card-footer {
+      transform: translateZ(28px);
+      margin-top: auto;
+    }
+
+    .launch-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0.85rem 1.15rem;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+      transition: all 0.22s ease;
+    }
+
+    .tool-card:hover .launch-btn {
+      background: var(--card-accent);
+      color: #040812;
+      border-color: transparent;
+      box-shadow: 0 6px 20px -4px var(--card-glow);
+    }
+
+    .launch-arrow {
+      transition: transform 0.22s ease;
+    }
+
+    .tool-card:hover .launch-arrow {
+      transform: translate(3px, -3px);
+    }
+
+    /* Toast Notification for Keyboard Launches */
+    .toast-banner {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translate(-50%, 140%);
+      z-index: 50;
+      padding: 0.75rem 1.25rem;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #f8fafc;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .toast-banner.visible {
+      transform: translate(-50%, 0);
+    }
+
+    /* Footer */
+    .portal-footer {
+      text-align: center;
+      margin-top: 2.5rem;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+
+    /* Reduced Motion Overrides */
+    body.reduced-motion .tool-card {
+      transform: none !important;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    body.reduced-motion .brand-orb {
+      animation: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Interactive 3D Three.js Scene -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <main class="portal-wrapper">
+    <!-- Top Control Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-title">Abtakl Studio Hub</span>
+      </div>
+
+      <div class="controls-group">
+        <span class="kbd-hint">
+          Quick Launch:
+          <kbd class="kbd-badge">1</kbd>
+          <kbd class="kbd-badge">2</kbd>
+          <kbd class="kbd-badge">3</kbd>
+          <kbd class="kbd-badge">4</kbd>
+        </span>
+
+        <button id="motionToggleBtn" class="motion-toggle" type="button" aria-pressed="false" title="Toggle 3D motion intensity">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="motionToggleLabel">3D Motion: Full</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Title -->
+    <section class="hero-section">
+      <span class="hero-eyebrow">Unified Web Workspace</span>
+      <h1 class="hero-title">Local-First Media & Document Suite</h1>
+      <p class="hero-subtitle">
+        Launch high-speed browser utilities directly from one 3D hub. Select a tool below or press keys 1–4.
+      </p>
+    </section>
+
+    <!-- 4 Interactive 3D Tool Buttons / Cards -->
+    <section class="cards-grid" aria-label="Studio Applications">
+      <!-- 1. StemForge Studio -->
+      <div class="tool-card-wrapper">
+        <a
+          href="https://abtakl.github.io/stemforge-studio/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tool-card"
+          data-tool="1"
+          data-name="StemForge Studio"
+        >
+          <div class="card-header">
+            <div class="icon-box" aria-hidden="true">
+              <!-- Audio Waveform / Stem Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 10v3" />
+                <path d="M6 6v11" />
+                <path d="M10 3v18" />
+                <path d="M14 8v7" />
+                <path d="M18 5v13" />
+                <path d="M22 10v3" />
+              </svg>
+            </div>
+            <span class="shortcut-pill">Key <span>1</span></span>
+          </div>
+
+          <div class="card-body">
+            <span class="tool-tag">Audio Engineering</span>
+            <h2 class="tool-name">StemForge Studio</h2>
+            <p class="tool-desc">
+              Isolate vocals, drums, bass, and instrumentals with precision browser-based audio stem separation.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <div class="launch-btn">
+              <span>Launch StemForge Studio</span>
+              <svg class="launch-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- 2. EraseBackground -->
+      <div class="tool-card-wrapper">
+        <a
+          href="https://abtakl.github.io/eraseBackground/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tool-card"
+          data-tool="2"
+          data-name="EraseBackground"
+        >
+          <div class="card-header">
+            <div class="icon-box" aria-hidden="true">
+              <!-- AI Cutout / Sparkle Layers Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                <path d="M5 3v4" />
+                <path d="M3 5h4" />
+              </svg>
+            </div>
+            <span class="shortcut-pill">Key <span>2</span></span>
+          </div>
+
+          <div class="card-body">
+            <span class="tool-tag">AI Vision Cutout</span>
+            <h2 class="tool-name">EraseBackground</h2>
+            <p class="tool-desc">
+              Remove image backgrounds cleanly in seconds using client-side AI segmentation with instant transparent export.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <div class="launch-btn">
+              <span>Launch EraseBackground</span>
+              <svg class="launch-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- 3. DocuZen Studio -->
+      <div class="tool-card-wrapper">
+        <a
+          href="https://abtakl.github.io/DocuZen-Studio/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tool-card"
+          data-tool="3"
+          data-name="DocuZen Studio"
+        >
+          <div class="card-header">
+            <div class="icon-box" aria-hidden="true">
+              <!-- Document / PDF Workspace Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </div>
+            <span class="shortcut-pill">Key <span>3</span></span>
+          </div>
+
+          <div class="card-body">
+            <span class="tool-tag">Document & PDF Suite</span>
+            <h2 class="tool-name">DocuZen Studio</h2>
+            <p class="tool-desc">
+              Organize, merge, annotate, and streamline PDF workflows inside a distraction-free document workspace.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <div class="launch-btn">
+              <span>Launch DocuZen Studio</span>
+              <svg class="launch-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- 4. Native Local Video Compressor -->
+      <div class="tool-card-wrapper">
+        <a
+          href="https://abtakl.github.io/Native-Local-Video-Compressor/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tool-card"
+          data-tool="4"
+          data-name="Native Local Video Compressor"
+        >
+          <div class="card-header">
+            <div class="icon-box" aria-hidden="true">
+              <!-- Video Compression / Frame Shrink Icon -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <polygon points="10 9 15 12 10 15 10 9" />
+              </svg>
+            </div>
+            <span class="shortcut-pill">Key <span>4</span></span>
+          </div>
+
+          <div class="card-body">
+            <span class="tool-tag">Zero-Upload Video Optimization</span>
+            <h2 class="tool-name">Native Local Video Compressor</h2>
+            <p class="tool-desc">
+              Shrink large video files directly on your device with native hardware acceleration and full privacy.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <div class="launch-btn">
+              <span>Launch Video Compressor</span>
+              <svg class="launch-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <footer class="portal-footer">
+      Click any 3D card or press <strong>1–4</strong> to open in a new tab.
+    </footer>
+  </main>
+
+  <!-- Toast Feedback -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // State for motion intensity
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let isReducedMotion = prefersReduced;
+
+      const motionToggleBtn = document.getElementById('motionToggleBtn');
+      const motionToggleLabel = document.getElementById('motionToggleLabel');
+      const toastBanner = document.getElementById('toastBanner');
+      const cards = Array.from(document.querySelectorAll('.tool-card'));
+
+      let toastTimeout = null;
+      function showToast(message) {
+        toastBanner.textContent = message;
+        toastBanner.classList.add('visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.remove('visible');
+        }, 2400);
+      }
+
+      function applyMotionState() {
+        if (isReducedMotion) {
+          document.body.classList.add('reduced-motion');
+          motionToggleBtn.setAttribute('aria-pressed', 'true');
+          motionToggleLabel.textContent = '3D Motion: Reduced';
+          cards.forEach((card) => {
+            card.style.transform = '';
+          });
+        } else {
+          document.body.classList.remove('reduced-motion');
+          motionToggleBtn.setAttribute('aria-pressed', 'false');
+          motionToggleLabel.textContent = '3D Motion: Full';
+        }
+      }
+
+      motionToggleBtn.addEventListener('click', () => {
+        isReducedMotion = !isReducedMotion;
+        applyMotionState();
+        showToast(isReducedMotion ? 'Reduced motion enabled' : 'Full 3D motion enabled');
+      });
+
+      applyMotionState();
+
+      // -------------------------------------------------------------
+      // 1. CSS 3D Card Tilt & Spotlight Interaction
+      // -------------------------------------------------------------
+      cards.forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+
+          // Update spotlight position
+          card.style.setProperty('--mouse-x', `${x}px`);
+          card.style.setProperty('--mouse-y', `${y}px`);
+
+          if (isReducedMotion) return;
+
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const maxTilt = 9; // degrees
+
+          const rotateX = ((y - centerY) / centerY) * -maxTilt;
+          const rotateY = ((x - centerX) / centerX) * maxTilt;
+
+          card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = '';
+        });
+
+        // Subtle touch feedback on mobile
+        card.addEventListener('touchstart', () => {
+          if (!isReducedMotion) {
+            card.style.transform = 'scale(0.985)';
+          }
+        }, { passive: true });
+
+        card.addEventListener('touchend', () => {
+          card.style.transform = '';
+        }, { passive: true });
+      });
+
+      // -------------------------------------------------------------
+      // 2. Keyboard Shortcuts (1, 2, 3, 4)
+      // -------------------------------------------------------------
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const targetCard = document.querySelector(`.tool-card[data-tool="${e.key}"]`);
+          if (targetCard) {
+            e.preventDefault();
+            const toolName = targetCard.getAttribute('data-name');
+            showToast(`Opening ${toolName}...`);
+            targetCard.focus();
+            window.open(targetCard.href, '_blank', 'noopener,noreferrer');
+          }
+        }
+      });
+
+      // -------------------------------------------------------------
+      // 3. Three.js Interactive 3D Ambient Background Scene
+      // -------------------------------------------------------------
+      function initThreeScene() {
+        if (typeof THREE === 'undefined') return;
+
+        const canvas = document.getElementById('bg-canvas');
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance'
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x060913, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(
+          55,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          120
+        );
+        camera.position.set(0, 0, 22);
+
+        // Ambient & Colored Point Lights matching the 4 tool accents
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.55);
+        scene.add(ambientLight);
+
+        const light1 = new THREE.PointLight(0x06b6d4, 2.2, 45);
+        light1.position.set(-12, 8, 10);
+        scene.add(light1);
+
+        const light2 = new THREE.PointLight(0xa855f7, 2.2, 45);
+        light2.position.set(12, 7, 8);
+        scene.add(light2);
+
+        const light3 = new THREE.PointLight(0x10b981, 1.8, 45);
+        light3.position.set(-10, -9, 9);
+        scene.add(light3);
+
+        const light4 = new THREE.PointLight(0xf59e0b, 1.8, 45);
+        light4.position.set(11, -8, 9);
+        scene.add(light4);
+
+        // Root Group for Parallax
+        const worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        // Subtle 3D Particle Grid Wave
+        const gridCols = 44;
+        const gridRows = 28;
+        const spacing = 1.35;
+        const particleCount = gridCols * gridRows;
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+
+        const colorA = new THREE.Color(0x06b6d4);
+        const colorB = new THREE.Color(0xa855f7);
+        const tempColor = new THREE.Color();
+
+        let idx = 0;
+        for (let ix = 0; ix < gridCols; ix++) {
+          for (let iz = 0; iz < gridRows; iz++) {
+            const x = (ix - gridCols / 2) * spacing;
+            const z = (iz - gridRows / 2) * spacing - 6;
+            const y = -7.5;
+
+            positions[idx * 3] = x;
+            positions[idx * 3 + 1] = y;
+            positions[idx * 3 + 2] = z;
+
+            tempColor.lerpColors(colorA, colorB, ix / gridCols);
+            colors[idx * 3] = tempColor.r;
+            colors[idx * 3 + 1] = tempColor.g;
+            colors[idx * 3 + 2] = tempColor.b;
+            idx++;
+          }
+        }
+
+        const particleGeo = new THREE.BufferGeometry();
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const particleMat = new THREE.PointsMaterial({
+          size: 0.11,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.68
+        });
+
+        const particleGrid = new THREE.Points(particleGeo, particleMat);
+        worldGroup.add(particleGrid);
+
+        // 4 Floating Geometric Nodes representing the 4 Suite Apps
+        const nodeConfigs = [
+          {
+            geo: new THREE.OctahedronGeometry(1.45, 0),
+            color: 0x06b6d4,
+            pos: [-9.5, 4.8, -2]
+          },
+          {
+            geo: new THREE.IcosahedronGeometry(1.4, 0),
+            color: 0xa855f7,
+            pos: [9.8, 4.5, -3]
+          },
+          {
+            geo: new THREE.DodecahedronGeometry(1.35, 0),
+            color: 0x10b981,
+            pos: [-9.2, -4.2, -1.5]
+          },
+          {
+            geo: new THREE.TorusKnotGeometry(1.0, 0.32, 64, 12),
+            color: 0xf59e0b,
+            pos: [9.4, -4.0, -2.5]
+          }
+        ];
+
+        const floatingNodes = nodeConfigs.map((cfg, index) => {
+          const group = new THREE.Group();
+          group.position.set(...cfg.pos);
+
+          // Inner translucent core
+          const coreMat = new THREE.MeshStandardMaterial({
+            color: cfg.color,
+            roughness: 0.25,
+            metalness: 0.65,
+            transparent: true,
+            opacity: 0.28
+          });
+          const coreMesh = new THREE.Mesh(cfg.geo, coreMat);
+          group.add(coreMesh);
+
+          // Crisp outer wireframe cage
+          const wireGeo = new THREE.WireframeGeometry(cfg.geo);
+          const wireMat = new THREE.LineBasicMaterial({
+            color: cfg.color,
+            transparent: true,
+            opacity: 0.65
+          });
+          const wireMesh = new THREE.LineSegments(wireGeo, wireMat);
+          wireMesh.scale.setScalar(1.08);
+          group.add(wireMesh);
+
+          worldGroup.add(group);
+          return {
+            group,
+            baseY: cfg.pos[1],
+            phase: index * 1.55,
+            rotSpeedX: 0.003 + index * 0.0007,
+            rotSpeedY: 0.004 + index * 0.0006
+          };
+        });
+
+        // Smooth Mouse Parallax Tracking
+        const targetMouse = { x: 0, y: 0 };
+        const currentMouse = { x: 0, y: 0 };
+
+        window.addEventListener('mousemove', (e) => {
+          targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          targetMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        }, { passive: true });
+
+        // Handle Resize Responsively
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        });
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+
+        function animate() {
+          requestAnimationFrame(animate);
+
+          const elapsed = clock.getElapsedTime();
+          const speedScale = isReducedMotion ? 0.15 : 1.0;
+
+          // Smooth camera & world parallax
+          const parallaxFactor = isReducedMotion ? 0.2 : 1.4;
+          currentMouse.x += (targetMouse.x - currentMouse.x) * 0.05;
+          currentMouse.y += (targetMouse.y - currentMouse.y) * 0.05;
+
+          camera.position.x = currentMouse.x * parallaxFactor;
+          camera.position.y = currentMouse.y * (parallaxFactor * 0.7);
+          camera.lookAt(0, 0, -2);
+
+          // Rotate & bob geometric nodes
+          floatingNodes.forEach((node) => {
+            node.group.rotation.x += node.rotSpeedX * speedScale;
+            node.group.rotation.y += node.rotSpeedY * speedScale;
+            node.group.position.y =
+              node.baseY + Math.sin(elapsed * 1.1 * speedScale + node.phase) * (isReducedMotion ? 0.12 : 0.55);
+          });
+
+          // Animate undulating particle grid wave
+          const posAttr = particleGeo.attributes.position;
+          let pIdx = 0;
+          for (let ix = 0; ix < gridCols; ix++) {
+            for (let iz = 0; iz < gridRows; iz++) {
+              const wave =
+                Math.sin(ix * 0.25 + elapsed * 1.1 * speedScale) * 0.45 +
+                Math.cos(iz * 0.28 + elapsed * 0.9 * speedScale) * 0.45;
+              posAttr.setY(pIdx, -7.5 + wave * (isReducedMotion ? 0.25 : 1));
+              pIdx++;
+            }
+          }
+          posAttr.needsUpdate = true;
+
+          renderer.render(scene, camera);
+        }
+
+        animate();
+      }
+
+      window.addEventListener('load', initThreeScene);
+    })();
+  </script>
+</body>
+</html>
